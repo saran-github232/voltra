@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 410" fill="none">
+ <defs>
+  <linearGradient id="paper" x2="1" y2="1"><stop stop-color="#fffefa"/><stop offset="1" stop-color="#eee7d9"/></linearGradient>
+  <linearGradient id="ink" x2="1" y2="1"><stop stop-color="#136658"/><stop offset="1" stop-color="#042d29"/></linearGradient>
+  <linearGradient id="orange" x2=".8" y2="1"><stop stop-color="#ff9046"/><stop offset="1" stop-color="#f34a1e"/></linearGradient>
+  <linearGradient id="metal"><stop stop-color="#949690"/><stop offset=".28" stop-color="white"/><stop offset=".53" stop-color="#dadad6"/><stop offset=".92" stop-color="#868984"/></linearGradient>
+  <pattern id="grid" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M0 18V0H18" stroke="#9dbebb"/></pattern>
+  <pattern id="rings" width="32" height="23" patternUnits="userSpaceOnUse"><circle cx="22" cy="11" r="5" fill="#092726"/><rect x="1" y="8" width="24" height="6" rx="3" fill="url(#metal)"/></pattern>
+  <filter id="cast" x="-45%" y="-45%" width="200%" height="200%"><feDropShadow dx="3" dy="14" stdDeviation="10" flood-color="#092e29" flood-opacity=".26"/></filter>
+  <path id="ray" d="M-6 -86H6L1 -23H-1Z" fill="#ffedc9"/>
+  <g id="fan"><use href="#ray" transform="rotate(0)"/><use href="#ray" transform="rotate(11.25)"/><use href="#ray" transform="rotate(22.5)"/><use href="#ray" transform="rotate(33.75)"/><use href="#ray" transform="rotate(45)"/><use href="#ray" transform="rotate(56.25)"/><use href="#ray" transform="rotate(67.5)"/><use href="#ray" transform="rotate(78.75)"/></g>
+ </defs>
+ <g font-family="Arial,sans-serif">
+ <circle cx="320" cy="210" r="192" fill="#a7ddc9"/>
+ <circle cx="320" cy="210" r="177" stroke="#f6fff6" stroke-dasharray="2 6"/>
+ <g transform="translate(330 28) rotate(13)" filter="url(#cast)">
+  <rect x="10" y="10" width="204" height="267" rx="12" fill="#a3a89d"/>
+  <rect x="10" width="204" height="272" rx="12" fill="url(#paper)"/>
+  <rect x="39" y="22" width="154" height="227" fill="url(#grid)"/>
+  <rect y="11" width="32" height="250" fill="url(#rings)"/>
+  <path d="M64 72h97m-97 19h55" stroke="#114c42" stroke-width="7"/>
+  <circle cx="139" cy="167" r="43" fill="#fbc95b"/><path d="M96 124v86h86Z" fill="#1d8e78"/>
+ </g>
+ <g transform="translate(27 112) rotate(-15)" filter="url(#cast)">
+  <rect y="8" width="200" height="242" rx="10" fill="#032c28"/>
+  <rect width="200" height="242" rx="10" fill="url(#ink)"/>
+  <text x="21" y="39" font-size="13" fill="#abf5d4" letter-spacing="2">FIELD NOTES</text>
+  <text x="18" y="91" font-size="42" letter-spacing="-3" fill="white" font-weight="bold">Code</text>
+  <path d="M22 117q42 57 83 0t80 0" stroke="#84ebbc" stroke-width="2"/><path d="M22 127q42 57 83 0t80 0" stroke="#84ebbc" stroke-width="2"/><path d="M22 137q42 57 83 0t80 0" stroke="#84ebbc" stroke-width="2"/><path d="M22 147q42 57 83 0t80 0" stroke="#84ebbc" stroke-width="2"/><path d="M22 157q42 57 83 0t80 0" stroke="#84ebbc" stroke-width="2"/><path d="M22 167q42 57 83 0t80 0" stroke="#84ebbc" stroke-width="2"/><path d="M22 177q42 57 83 0t80 0" stroke="#84ebbc" stroke-width="2"/><path d="M22 187q42 57 83 0t80 0" stroke="#84ebbc" stroke-width="2"/><path d="M22 197q42 57 83 0t80 0" stroke="#84ebbc" stroke-width="2"/><path d="M22 207q42 57 83 0t80 0" stroke="#84ebbc" stroke-width="2"/>
+ </g>
+ <g transform="translate(168 90) rotate(-6)" filter="url(#cast)">
+  <rect y="10" width="208" height="275" rx="7" fill="#aa3718"/>
+  <rect y="5" width="207" height="277" rx="7" fill="url(#paper)"/>
+  <rect width="210" height="275" rx="7" fill="url(#orange)"/>
+  <path d="M11 0V275" stroke="#98250c" stroke-opacity=".32" stroke-width="2"/>
+  <text x="23" y="72" fill="#fff4dc" font-size="85" font-weight="bold" letter-spacing="-6">form</text>
+  <g transform="translate(110 166)"><use href="#fan"/><use href="#fan" transform="rotate(90)"/><use href="#fan" transform="rotate(180)"/><use href="#fan" transform="rotate(270)"/></g>
+  <text x="24" y="262" fill="#421b09" font-size="10" font-weight="bold" letter-spacing="2">DESIGN KIT</text><text x="172" y="262" fill="#421b09" font-size="11">01</text>
+ </g>
+ <g transform="translate(548 118) rotate(28)" filter="url(#cast)">
+  <path d="M0 206 9 239 18 206" fill="url(#metal)"/><rect width="18" height="210" rx="7" fill="url(#ink)"/><rect y="45" width="18" height="6" fill="url(#metal)"/><rect x="4" y="4" width="5" height="64" rx="2" fill="url(#metal)"/>
+ </g>
+ <path d="M108 16Q108 54 72 54Q108 54 108 92Q108 54 144 54Q108 54 108 16" fill="#006858"/>
+ <path d="M405 306Q405 343 370 343Q405 343 405 380Q405 343 440 343Q405 343 405 306" fill="#fb6326"/>
+ </g>
+</svg>

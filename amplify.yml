@@ -1,0 +1,11 @@
+# Legacy static demo only. Gen3 uses amplify.jsonc and dist-gen3.
+version: 1
+frontend:
+  phases:
+    build:
+      commands:
+        - node build.mjs
+  artifacts:
+    baseDirectory: dist
+    files:
+      - '**/*'

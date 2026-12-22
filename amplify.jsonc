@@ -1,0 +1,19 @@
+{
+  "name": "vaultora",
+  "deploy": {
+    "install": "npm ci",
+    "build": "node gen3/build.mjs",
+    "output_directory": "dist-gen3"
+  },
+  "backend": {
+    "auth": {
+      "appName": "Kitlane",
+      "emailAndPassword": {
+        "enabled": true,
+        "requireEmailVerification": true,
+        "minPasswordLength": 12
+      },
+      "platform": { "hostedUi": { "enabled": true } }
+    }
+  }
+}

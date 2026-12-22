@@ -1,0 +1,325 @@
+<!doctype html><meta charset="utf-8"><title>{{storeName}} screen checks</title>
+<style>
+body{font:15px system-ui;background:#eee}iframe{display:block;border:0;background:white;height:850px;transform-origin:top left}
+main{display:flex;gap:14px}section{min-width:0}p{max-width:1200px}button{padding:8px}
+</style>
+<div id="choices"></div><p id="status" role="status">Checking...</p><main></main>
+<script type="module">
+const admin=location.port==='4325'
+const pages=admin?['Products','Product editor','Categories','Category editor','Discounts','Coupon editor','Access']:
+ ['Home','Search filters','Category list','Details','Cart','Checkout','Library','Free products','Budget picks','Large image']
+const cases=[]
+const failures=new Set()
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+const status=document.querySelector('#status')
+async function until(doc,selector){
+ for(let i=0;i<120;i++){
+  if(doc.querySelector(selector))return doc.querySelector(selector)
+  await wait(30)
+ }
+ throw Error('Missing '+selector)
+}
+const widths=[320,360,375,390,430,600,601,768,821,970,1024,1280,1440]
+const frames=[]
+function measure(doc,name,w){
+ const root=doc.documentElement
+ const report=x=>failures.add(name+' '+w+' '+x)
+ if(root.scrollWidth>root.clientWidth+1)report('page overflow')
+ for(const el of doc.querySelectorAll('button,.primary,.line,aside,article,fieldset,dialog,.row,nav,.controls,.applied,strong,select,.tabs a')){
+  if(!el.offsetWidth)continue
+  const key=el.id||el.className||el.tagName
+  if(el.scrollWidth>el.clientWidth+2)report(key+' clipped')
+  if(el.matches('button,.primary')&&el.textContent.length<22&&el.children.length===0){
+   const r=doc.createRange()
+   r.selectNodeContents(el)
+   if(r.getClientRects().length>1)report(key+' wraps')
+  }
+ }
+ if(doc.querySelectorAll('main').length!==1||[...doc.querySelectorAll('h1')].filter(el=>el.offsetWidth).length!==1)report('landmarks or heading')
+ if(doc.querySelector('img:not([alt])'))report('missing alt')
+ const ids=[...doc.querySelectorAll('[id]')].map(el=>el.id)
+ if(new Set(ids).size!==ids.length)report('duplicate id')
+ for(const el of doc.querySelectorAll('input,select,textarea,a,button,dialog[open]')){
+  if(!el.offsetWidth)continue
+  const label=doc.getElementById(el.getAttribute('aria-labelledby'))?.textContent
+  if(!label&&!el.getAttribute('aria-label')&&!el.labels?.length&&!el.querySelector('img[alt]:not([alt=""])')&&(!el.textContent.trim()||el.matches('select,textarea,dialog')))report('missing label '+(el.name||el.id||el.tagName))
+ }
+ for(const input of doc.querySelectorAll('#query,#search,input[name="catalogTitle"],input[name="catalogGroup"]')){
+  if(input.autocomplete!=='off')report('autocomplete')
+ }
+}
+async function navigate(frame,route){
+ const ready=new Promise(resolve=>frame.onload=resolve)
+ frame.src='/?case='+crypto.randomUUID()+'#'+route
+ await ready
+ return frame.contentDocument
+}
+async function present(frame,index){
+ const d=await navigate(frame,admin?'':['','shop','shop','product/p20','cart','checkout','library','free','budget','product/p6'][index])
+ const click=async selector=>(await until(d,selector)).click()
+ if(admin&&index===6){
+  if(sessionStorage.getItem('vaultoraAdmin'))await click('#dashboard:not([hidden]) #logout')
+  await until(d,'#gate:not([hidden])')
+  return d
+ }
+ if(admin){
+  if(!d.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches)await until(d,'html.lenis')
+  if(!sessionStorage.getItem('vaultoraAdmin')){
+   const f=await until(d,'#localLogin')
+   f.elements.username.value='fixture'
+   f.elements.password.value='fictional-review-only'
+   f.requestSubmit()
+  }
+  await until(d,'.line')
+  const page=['products','products','categories','categories','automatic','coupons'][index]
+  await click('[data-tab="'+page+'"]')
+  if(index%2)await click('#new')
+ }else{
+  await until(d,['.grid','.grid','.grid','.split','#coupon','#pay','.back','.applied','.applied','#enlarge'][index])
+  if(index===7||index===8){
+   const {products}=await (await fetch('/api/catalog')).json()
+   const expected=products.filter(p=>p.status==='active'&&(index===7?p.price===0:p.price>0&&p.price<=500)).map(p=>p.id)
+   const actual=[...d.querySelectorAll('article [data-save]')].map(el=>el.dataset.save)
+   if(!expected.length||actual.join()!==expected.join())throw Error('Collection does not match current prices')
+  }
+  if(index===9){
+   await click('#enlarge')
+   const photo=await until(d,'dialog[open] .largePhoto')
+   if(photo.src!==d.querySelector('.gallery>img').src)throw Error('Enlarged wrong image')
+   await click('#zoom')
+   if(photo.offsetWidth<photo.parentElement.clientWidth*1.9)throw Error('Zoom did not enlarge the image')
+   await click('#zoom')
+   if(photo.offsetWidth>photo.parentElement.clientWidth+1)throw Error('Zoom reset failed')
+  }
+  if(index===0){
+   const ids=[...d.querySelectorAll('article [data-save]')].map(el=>el.dataset.save)
+   if(ids.length!==new Set(ids).size||!d.querySelector('.training [data-save="p20"]')||!d.querySelector('.starter [href="#free"]')||!d.querySelector('.affordable [href="#budget"]'))throw Error('Home collections')
+   const q=d.querySelector('#query')
+   q.focus()
+   if(d.activeElement!==q)throw Error('Search focus')
+  }
+  if(index===3){
+   await click('[data-pic="info"]')
+   if(!d.querySelector("#enlarge").hidden||d.querySelector('.preview').hidden||!d.querySelector('[data-pic="info"][aria-pressed=true]'))throw Error('Gallery selection')
+   await click('[data-pic="0"]')
+   if(d.querySelector('.gallery>img').hidden)throw Error('Gallery reset')
+  }
+  if(index===1){
+   const input=d.querySelector('#search')
+   input.value='Canva'
+   input.dispatchEvent(new Event('input'))
+   await click('#filters')
+   d.querySelector('#cat').value='category/c6'
+   d.querySelector('#price').value='500'
+   await click('#apply')
+   await until(d,'.applied')
+   if(d.querySelector('.applied').children.length!==5)throw Error('Active filter labels missing')
+  }
+  if(index===2)await click('#browse')
+ }
+ await d.fonts.ready
+ return d
+}
+function resize(frame,w){
+ frame.width=w
+ const scale=w>700?Math.min(1,(innerWidth-450)/w):1
+ frame.style.transform='scale('+Math.max(.35,scale)+')'
+ frame.parentElement.style.width=w*Math.max(.35,scale)+'px'
+}
+async function show(index){
+ for(const [i,f] of frames.entries()){
+  resize(f,i?390:1024)
+  const d=await present(f,index)
+  if(index===0&&location.search==='?collections')d.querySelector('.featured').scrollIntoView()
+  if(index===0&&location.search==='?courses')d.querySelector('.training').scrollIntoView()
+ }
+}
+try{
+ if(admin)sessionStorage.removeItem('vaultoraAdmin')
+ else{
+  localStorage.setItem('saved','[]')
+  localStorage.setItem('cart',JSON.stringify(['p1','p6']))
+  const catalog=await (await fetch('/api/catalog')).json()
+  const post=async(path,body)=>{
+   const r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+   if(!r.ok)throw Error('Sample checkout failed')
+   return r.json()
+  }
+  const order=await post('order',{revision:catalog.revision,ids:['p20'],total:129900,key:crypto.randomUUID()})
+  await post('simulate',{id:order.id})
+ }
+ for(let i=0;i<2;i++){
+  const section=document.createElement('section'),frame=document.createElement('iframe')
+  document.querySelector('main').append(section)
+  section.append(frame);frames.push(frame)
+ }
+ for(const [index,name] of pages.entries()){
+  const d=await present(frames[0],index)
+  for(const w of widths){
+   resize(frames[0],w)
+   await wait(35)
+   measure(d,name,w)
+   cases.push(name)
+  }
+  const b=document.createElement('button')
+  b.textContent=name
+  b.onclick=()=>show(index)
+  document.querySelector('#choices').append(b)
+ }
+ if(admin){
+  const d=await present(frames[0],0)
+  const click=async selector=>(await until(d,selector)).click()
+  await click('[data-edit="p20"]')
+  d.querySelector('#draft').closest('details').open=true
+  await click('#draft')
+  if(d.querySelector('[name="catalogTitle"]').value!=='Python Masterclass'||!d.querySelector('#draftText').value.includes('## Format'))throw Error('Draft applied before review')
+  d.querySelector('#draftTitle').value='Reviewed sample'
+  await click('#acceptDraft')
+  if(d.querySelector('[name="catalogTitle"]').value!=='Reviewed sample')throw Error('Draft not applied')
+  await click('#close')
+  await click('[data-edit="p20"]')
+  const upload=d.querySelector('#upload')
+  const files=new DataTransfer()
+  for(const color of ['teal','orange']){
+   const canvas=d.createElement('canvas')
+   canvas.width=canvas.height=32
+   const ctx=canvas.getContext('2d')
+   ctx.fillStyle=color
+   ctx.fillRect(0,0,32,32)
+   const bytes=Uint8Array.from(atob(canvas.toDataURL().split(',')[1]),c=>c.charCodeAt(0))
+   files.items.add(new File([bytes],color+'.png',{type:'image/png'}))
+  }
+  upload.files=files.files
+  upload.dispatchEvent(new Event('change'))
+  const caption=await until(d,'[data-alt="1"]')
+  caption.value='Orange tile'
+  caption.dispatchEvent(new Event('input',{bubbles:true}))
+  await click('[data-cover="1"]')
+  await click('[data-move="1"]')
+  for(const w of [360,768,1440]){
+   resize(frames[0],w)
+   await wait(35)
+   measure(d,'Edited course',w)
+   cases.push('Edited course')
+  }
+  await click('#save')
+  await until(d,'dialog:not([open])')
+  await click('[data-edit="p20"]')
+  if(d.querySelector('[data-alt="0"]').value!=='Orange tile'||d.querySelector('.lesson input').value!=='Variables')throw Error('Editor order did not persist')
+  await click('#close')
+  await click('[data-toggle="p20"]')
+  await until(d,'[data-edit="p20"]')
+  for(let i=0;i<80&&d.querySelector('[data-toggle="p20"]').textContent!=='Activate';i++)await wait(25)
+  if(d.querySelector('[data-toggle="p20"]').textContent!=='Activate')throw Error('Pause failed')
+  await click('[data-toggle="p20"]')
+  for(let i=0;i<80&&d.querySelector('[data-toggle="p20"]').textContent!=='Pause';i++)await wait(25)
+  if(d.querySelector('[data-toggle="p20"]').textContent!=='Pause')throw Error('Reactivation failed')
+  d.querySelector('#localSettings').open=true
+  const account=d.querySelector('#accountForm')
+  for(const width of [320,390,1024]){
+   resize(frames[0],width)
+   measure(d,'Account settings',width)
+  }
+  const rotate=async(currentName,currentPassword,username,password)=>{
+   for(const [key,value] of Object.entries({currentName,currentPassword,username,password,confirmation:password}))
+    account.elements[key].value=value
+   account.requestSubmit()
+   await until(d,'#gate:not([hidden])')
+   const f=d.querySelector('#localLogin')
+   f.elements.username.value=username
+   f.elements.password.value=password
+   f.requestSubmit()
+   await until(d,'#dashboard:not([hidden])')
+  }
+  await rotate('fixture','fictional-review-only','newfixture','second-fixture-only')
+  d.querySelector('#localSettings').open=true
+  await rotate('newfixture','second-fixture-only','fixture','fictional-review-only')
+ }else{
+  const d=await present(frames[0],0)
+  if(d.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches){
+   if(d.querySelector('.lenis,.flock'))throw Error('Reduced motion ignored')
+  }else{
+   await until(d,'html.lenis')
+   if(location.search==='?webgl'){
+    const canvas=await until(d,'.flock canvas')
+    // Headless virtual time can advance without delivering a paint frame.
+    const frame=()=>Promise.race([wait(200),new Promise(resolve=>d.defaultView.requestAnimationFrame(resolve))])
+    d.querySelector('.training').scrollIntoView()
+    await frame()
+    await frame()
+    d.defaultView.scrollTo(0,0)
+    await frame()
+    await frame()
+    if(canvas!==d.querySelector('.flock canvas'))throw Error('Hero canvas replaced after scrolling')
+    d.querySelector('.motionToggle').click()
+    if(d.querySelector('.flock canvas'))throw Error('Birds did not pause')
+    d.querySelector('.motionToggle').click()
+    await until(d,'.flock canvas')
+    if(d.querySelector('.motionToggle').ariaLabel!=='Pause bird animation')throw Error('Birds did not resume')
+   }
+  }
+  d.querySelector('.training').scrollIntoView()
+  d.querySelector('.hero [href="#courses"]').click()
+  await until(d,'.applied')
+  if(d.defaultView.location.hash!=='#courses'||d.defaultView.scrollY>1||!d.querySelector('[href="#product/p20"]'))throw Error('Courses link or scroll position')
+  d.querySelector('.logo').click()
+  await until(d,'#query')
+  d.querySelector('#query').value='Python'
+  d.querySelector('#discover').requestSubmit()
+  if(!d.querySelector('article h3')?.textContent.includes('Python')||d.activeElement.id!=='search')throw Error('Hero search')
+  const search=d.querySelector('#search')
+  search.value='no matching item xyz'
+  search.dispatchEvent(new Event('input'))
+  if(!d.querySelector('.empty'))throw Error('Missing empty search')
+  d.querySelector('.logo').focus()
+  d.defaultView.dispatchEvent(new d.defaultView.KeyboardEvent('keydown',{key:'/'}))
+  if(d.activeElement!==search)throw Error('Search shortcut failed')
+  const g=await navigate(frames[0],'goal/learn')
+  await until(g,'.applied')
+  if(!g.querySelector('[href="#product/p20"]')||g.querySelector('[href="#product/p6"]'))throw Error('Goal scope')
+  const flow=await navigate(frames[0],'product/p6')
+  const click=async selector=>(await until(flow,selector)).click()
+  await click('[data-pic="info"]')
+  if(!flow.querySelector('.preview').textContent.includes('Project idea'))throw Error('Project idea')
+  await click('.product [data-save]')
+  if(!flow.activeElement.matches('[data-save][aria-pressed=true]')||flow.querySelector('.preview').hidden)throw Error('Saved focus or gallery state')
+  await click('.product [data-save]')
+  await click('.product a[href="#cart"]')
+  await click('[data-remove="p6"]')
+  await click('.line a[href="#product/p1"]')
+  await click('[href="#shop"]')
+  await click('[data-add="p6"]')
+  await click('nav [href="#cart"]')
+  const coupon=await until(flow,'#coupon input')
+  if(!flow.querySelector('aside').textContent.includes('808.20'))throw Error('Automatic discount')
+  coupon.value='INVALID'
+  await click('#coupon button')
+  const next=await until(flow,'#coupon input')
+  if(!flow.querySelector('aside').textContent.includes('invalid'))throw Error('Invalid coupon feedback')
+  next.value='CREATE20'
+  await click('#coupon button')
+  await until(flow,'#coupon input')
+  if(!flow.querySelector('aside').textContent.includes('718.40'))throw Error('Coupon total')
+  await click('[href="#checkout"]')
+  await click('#pay')
+  await until(flow,'[data-sample]')
+  if(!flow.querySelector('main').textContent.includes('718.40'))throw Error('Library order')
+  await click('[data-index="0"]')
+  await until(flow,'[data-index="0"]:enabled')
+  const resumed=await navigate(frames[0],'library')
+  const resume=await until(resumed,'[data-resume]')
+  if(!resumed.querySelector('[data-index="0"]').checked)throw Error('Progress not saved')
+  resume.click()
+  if(!resumed.querySelector('details[open] [data-index="1"]'))throw Error('Wrong lesson resumed')
+  localStorage.setItem('cart',JSON.stringify(['p1','p6']))
+ }
+ await show(Number(location.search.slice(1))||0)
+ if(cases.length!==pages.length*widths.length+(admin?3:0))throw Error('Incomplete width sweep')
+ status.textContent=cases.length+' checks. '+(failures.size?[...failures].join(' | '):'PASS')
+}catch(e){status.textContent='FAIL '+e.message}
+try{
+ const report=encodeURIComponent(status.textContent.slice(0,900))
+ const response=await fetch('/report',{method:'POST',headers:{'X-Screen-Report':report}})
+ if(!response.ok)throw Error('HTTP '+response.status)
+}catch(e){status.textContent+=' | Could not report to fixture: '+e.message}
+</script>

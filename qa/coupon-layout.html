@@ -1,0 +1,42 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Vaultora coupon layout check</title>
+<style>
+ body{font:16px system-ui}iframe{height:850px;border:0;display:block}
+</style>
+<h1>Coupon layout check</h1>
+<div id="report" role="status"></div>
+<iframe title="Sample cart" width="1024"></iframe>
+<script type="module">
+const frame=document.querySelector('iframe')
+const log=document.querySelector('#report')
+const original=localStorage.getItem('cart')
+try{
+ localStorage.setItem('cart',JSON.stringify(['p1','p6']))
+ frame.src='/#cart'
+ await new Promise(resolve=>frame.onload=resolve)
+ const doc=frame.contentDocument
+ for(let tries=0;tries<100&&!doc.querySelector('#coupon');tries++){
+  await new Promise(resolve=>setTimeout(resolve,50))
+ }
+ const button=doc.querySelector('#coupon button')
+ if(!button)throw Error('Cart did not render')
+ await doc.fonts.ready
+ const range=doc.createRange()
+ range.selectNodeContents(button)
+ for(const width of [320,360,375,390,600,768,821,1024,1280,1440]){
+  frame.width=width
+  await new Promise(requestAnimationFrame)
+  const box=button.getBoundingClientRect(),label=range.getBoundingClientRect()
+  const lines=range.getClientRects().length
+  const ok=lines===1&&label.left>=box.left&&label.right<=box.right&&
+   box.left>=0&&box.right<=doc.documentElement.clientWidth&&button.scrollWidth<=button.clientWidth
+  log.append((ok?'PASS':'FAIL')+' '+width+'px, '+lines+' line(s) · ')
+ }
+ frame.width=1024
+}catch(error){log.append('FAIL '+error.message)}
+finally{
+ if(original===null)localStorage.removeItem('cart')
+ else localStorage.setItem('cart',original)
+}
+</script>

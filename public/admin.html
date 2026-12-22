@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{storeName}} | Local admin</title><link rel="stylesheet" href="/style.css"><script type="module" src="/admin.js"></script><script type="module" src="/motion.js"></script></head>
+<body class="admin"><header><nav class="wrap"><a class="logo" href="/"><i></i><span id="storeName">{{storeName}}</span></a>Local admin</nav></header>
+<main class="wrap"><section id="gate"><h1>Admin sign in</h1>
+<form id="localLogin" method="post"><p>Use your local review account to manage this store.</p>
+<label>Username<input name="username" required maxlength="32" autocapitalize="none" spellcheck="false" autocomplete="username"></label>
+<label>Password<input name="password" type="password" required maxlength="128" autocomplete="current-password"></label>
+<button id="loginButton" class="primary">Sign in</button>
+<small>Local access lasts one hour.</small></form>
+<p id="authError" role="alert"></p></section>
+<section id="dashboard" hidden><button class="outline" id="logout">Sign out</button>
+<details id="localSettings"><summary>Change username or password</summary>
+<form id="accountForm" method="post">
+<label>Current username<input name="currentName" autocomplete="username" required maxlength="32"></label>
+<label>Current password<input type="password" name="currentPassword" autocomplete="current-password" required maxlength="128"></label>
+<label>New username<input name="username" autocomplete="off" required minlength="3" maxlength="32" placeholder="Keep your current name or enter a new one"></label>
+<label>New password<input type="password" name="password" autocomplete="new-password" required minlength="14" maxlength="128"></label>
+<label>Confirm new password<input type="password" name="confirmation" autocomplete="new-password" required minlength="14" maxlength="128"></label>
+<small>Use 14–128 characters. Saving signs out all local admin sessions.</small>
+<button class="primary">Save and sign out</button><p id="accountError" role="alert"></p>
+</form></details><p>Local demo only. Use sample data and refresh the storefront after edits.</p>
+<div class="tabs" id="tabs"></div><div class="row heading"><h1 id="title"></h1><button class="primary" id="new"></button></div>
+<div id="list">Loading...</div></section></main><dialog aria-labelledby="editorTitle" id="popup"><button id="close" aria-label="Close">×</button><form id="form" autocomplete="off"></form></dialog></body></html>
