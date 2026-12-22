@@ -1,37 +1,164 @@
 # Digital products store
 
-The target is **AWS Amplify Gen3 Basic for both frontend and backend**. The [Gen3 setup and budget](#amplify-gen3-basic) section explains the implementation and readiness blockers. The existing SQLite demo remains available while integration testing is pending. No cloud resources have been created or linked. Use fictional information only. The demo makes no real payments, enrollments, Drive grants or external calls. The sample catalog is illustrative and includes no licensed products for resale.
+**One server starts the storefront, the admin dashboard and the local API.** These instructions run the SQLite demo on your computer. You can browse, edit the catalog and simulate checkout without an AWS account, API keys or a separate database server. Use fictional data only. Real payments, enrollments and Drive delivery are disabled.
 
-## Start and stop the store on this PC
+| What do you need? | Start here |
+|---|---|
+| I already have this project and just restarted my computer | [Start after a restart](#start-after-a-restart) |
+| I just cloned or downloaded the project | [First run on a new computer](#first-run-on-a-new-computer) |
+| The server is running | [Open the store and admin](#open-the-store-and-admin) |
+| I forgot the admin login | [Reset a lost password](#reset-a-lost-password) |
+| Something went wrong | [Troubleshooting](#troubleshooting) |
+| I want to edit the code or run tests | [Developer setup](#developer-setup) |
 
-Open PowerShell in the project folder. One command starts both the store and admin. If the server is already running, just open the links below. On a fresh clone use Node 24 and run `node server.mjs init-admin` once before starting.
+## Start after a restart
+
+Use this every day after setting up the store once. Your catalog and login stay in the same project folder.
+
+1. Open the folder containing **server.mjs** and **package.json** in Windows File Explorer. Click the address bar, type `powershell` and press Enter. In VS Code, open that folder and choose **Terminal > New Terminal** instead.
+2. Run the following command in that terminal.
 
 ```powershell
 node server.mjs
 ```
 
-- [Open the store](http://127.0.0.1:4310/) and [open /admin](http://127.0.0.1:4310/admin) in separate tabs. Use 127.0.0.1 exactly. The port changes to 4311 for admin so the shop cannot read the admin tab's session.
-- Leave PowerShell open. Press Ctrl+C to stop. If a port is busy, check the existing server before starting a second copy. Do not expose these ports to the internet.
-- Use the project folder as the working directory. The server opens the HTML, JavaScript, CSS, database and API together. Opening HTML files directly will not work. No cloud login, .env file or package install is needed to review this copy.
-- The ignored local Windows runtime is Node 24.24.0, checked against the [official release manifest](https://nodejs.org/dist/latest-v24.x/SHASUMS256.txt). System PATH is unchanged. System Node 26 also runs the SQLite demo with `node server.mjs` or `npm start`. Use project Node 24 for Gen3 checks.
+3. Wait for both lines below. The terminal stays busy while the store is running. Leave it open.
+
+```text
+Store http://127.0.0.1:4310
+Admin http://127.0.0.1:4311
+```
+
+4. Open [the store](http://127.0.0.1:4310/) and [the admin dashboard](http://127.0.0.1:4310/admin). Sign in with the username and password you last used. You do **not** need to clone, install packages or create the account again.
+
+If you followed the clone commands below, you can also start from any PowerShell window with these two lines.
+
+```powershell
+Set-Location -LiteralPath "$HOME\voltra"
+node server.mjs
+```
+
+**Stop or restart** by pressing **Ctrl+C** in the server terminal. Run `node server.mjs` again to restart. Closing a browser tab leaves the server running. Closing the server terminal stops both sites.
+
+## First run on a new computer
+
+### 1. Check the tools
+
+Use [Node.js 24](https://nodejs.org/en/download) with built-in SQLite. This project was tested with Node 24.24.0. Node 26.8.1 also runs the local demo. [Git](https://git-scm.com/downloads) is needed only for cloning and pulling updates. Open PowerShell and check the installed versions.
+
+```powershell
+node --version
+git --version
+```
+
+If a command is missing, install that tool and reopen PowerShell. If you already downloaded the ZIP, extract it, open PowerShell in the folder containing `server.mjs` and skip to step 3.
+
+### 2. Get the code once
+
+This creates a new folder named `voltra` in your Windows home directory. If you already have a working copy, open that folder instead so you keep using the same database.
+
+```powershell
+Set-Location -LiteralPath $HOME
+git clone https://github.com/saran-github232/voltra.git
+Set-Location -LiteralPath .\voltra
+```
+
+### 3. Create the local admin once
+
+Run this from the project folder. It creates `data/demo.sqlite`, adds the sample catalog and sets up the local admin.
+
+```powershell
+node server.mjs init-admin
+```
+
+The terminal prints **Username: admin** and a random password **once**. Save it privately before closing the terminal. Each database has its own login. There is no shared password in GitHub. If you see **Admin already configured**, use the existing login or [reset it](#reset-a-lost-password).
+
+### 4. Start both sites
+
+```powershell
+node server.mjs
+```
+
+Wait for the two server addresses shown [above](#start-after-a-restart). The browser assets are already included. The demo runs without `npm ci`, a build step, an environment file or a cloud connection. If you prefer npm, `npm.cmd start` runs the same server on Windows. Use just one start command.
+
+## Open the store and admin
+
+| Page | Address | What to expect |
+|---|---|---|
+| Customer storefront | [http://127.0.0.1:4310/](http://127.0.0.1:4310/) | Home page, search, categories and cart |
+| Admin shortcut | [http://127.0.0.1:4310/admin](http://127.0.0.1:4310/admin) | Redirects to the separate admin port |
+| Direct admin login | [http://127.0.0.1:4311/admin](http://127.0.0.1:4311/admin) | Sign-in form or dashboard |
+| Catalog API | [http://127.0.0.1:4310/api/catalog](http://127.0.0.1:4310/api/catalog) | Public catalog as JSON |
+
+Click the links or run both commands in a **second PowerShell window** to open the pages in your default browser. The first terminal keeps serving both sites.
+
+```powershell
+Start-Process 'http://127.0.0.1:4310/'
+Start-Process 'http://127.0.0.1:4310/admin'
+```
+
+Use the exact `http://127.0.0.1` addresses on the same computer. The change to port 4311 keeps admin session storage separate from the shop. Opening HTML files directly or using Live Server skips the API.
+
+### Check that everything works
+
+1. **Store**. Search for a product, open its details and add it to the cart. Check the [sample discount walkthrough](#try-the-store) for expected totals.
+2. **Admin**. Sign in and check that **Products**, **Categories**, **Automatic discounts** and **Coupons** appear. Open a product, review the editor and close it. After saving any change, refresh the storefront tab to see it.
+3. **Checkout**. Use the simulated purchase option with sample products. Open **My library** in the same browser to see the result. No money is collected.
 
 ## Admin sign-in and password changes
 
-1. Visit [http://127.0.0.1:4310/admin](http://127.0.0.1:4310/admin). The direct address is [http://127.0.0.1:4311/admin](http://127.0.0.1:4311/admin).
-2. The initial username is **admin**. Enter the temporary password issued for your local database and choose **Sign in**. Each installation generates its own password. The database stores a salted verifier. Never use a password from another service.
-3. Open **Change username or password**. Enter your current username and password, then your preferred username and the new password twice. To keep the name, type it again. Use 3 to 32 letters, digits, periods, underscores or hyphens for the username and 14 to 128 characters for the password.
-4. Choose **Save and sign out**. This revokes all local admin sessions. Sign in again with your new details. Use **Sign out** when finished. Access lasts one hour. Five failed attempts cause a one-minute wait. Reloading requires sign-in if tab storage is blocked.
+1. Open [admin](http://127.0.0.1:4310/admin). On a fresh database enter `admin` and the password generated by `init-admin`. Choose **Sign in**.
+2. Open **Change username or password**. Enter the current username and password, then the new username and the new password twice. To keep the username, enter it again. Use 3 to 32 letters, digits, periods, underscores or hyphens for the username and 14 to 128 characters for the password.
+3. Choose **Save and sign out**. All local admin sessions end. Sign in again with the new details. Use **Sign out** when finished.
 
-### Fresh database or lost password
+Sessions last one hour. Five failed attempts cause a one-minute wait. The database stores a salted password verifier. Never reuse a real account password.
 
-Stop the server first and run **only the command you need** from the same folder. Each prints a new random password once. Save it privately and restart the server.
+### Reset a lost password
 
-- First setup on an empty copy only, run `node server.mjs init-admin`. It refuses to replace an existing account.
-- If locked out, run `node server.mjs reset-admin`. This replaces the local login with username **admin**, revokes sessions and keeps the catalog and orders.
+Stop the server with **Ctrl+C**. In the same project folder run the first command, save the new password privately, then run the second command.
 
-Anyone who can write the local database can reset this account. See [security limits](SECURITY.md). The hosted build uses separate Amplify sign-in at `/admin.html`. Configure and test an internal rewrite from `/admin` and `/admin/` to `/admin.html` on the host before launch. Local passwords never grant cloud access.
+```powershell
+node server.mjs reset-admin
+node server.mjs
+```
 
-The first run seeds data/demo.sqlite. Restarting keeps edits. For a fresh demo, stop the process and move the data directory to a safe backup location first. Browser saved items and cart use local storage. Sample orders belong to the seven-day HTTP-only browser cookie. Losing that cookie loses library access. Order records remain in SQLite. This workspace is under OneDrive, so ignored files may still sync. Never enter real credentials, buyer data, private media or working delivery URLs.
+The reset replaces the local login with username `admin`, signs out all admin sessions and keeps the catalog and orders. It does not change hosted accounts.
+
+## Troubleshooting
+
+| Symptom | What to do |
+|---|---|
+| Cannot find module `server.mjs` | Run `Get-Location` and `Test-Path .\server.mjs`. If the result is False, open PowerShell in the project folder. |
+| `node` is missing or `node:sqlite` is unavailable | Check `node --version`. Use Node 24. If your original workspace includes the optional runtime, run `.\.local-tools\node24\node.exe server.mjs`. GitHub clones do not include this executable. |
+| Port 4310 or 4311 is in use | Try the links first. If your old server is running, use it or stop it with Ctrl+C in its own terminal. Do not start a second copy. |
+| Browser cannot connect | Check that the terminal is still open and printed both addresses. Run the checks below in a second terminal. Use HTTP and 127.0.0.1 exactly. |
+| Admin asks for setup or the catalog looks new | Check that you opened the original project folder. A different clone has a different database. Run `init-admin` only for a database without an account. |
+| PowerShell blocks `npm.ps1` | Use `npm.cmd` for npm commands or run `node server.mjs` directly. No execution policy change is needed. |
+| Missing Amplify configuration | For the local store run `node server.mjs`. The `dev` and `build` npm scripts target the separate Gen3 setup. |
+
+Check both pages without signing in. Both commands should return **200**. The second follows the admin redirect.
+
+```powershell
+(Invoke-WebRequest -UseBasicParsing 'http://127.0.0.1:4310/').StatusCode
+(Invoke-WebRequest -UseBasicParsing 'http://127.0.0.1:4310/admin').StatusCode
+```
+
+## Where your data lives
+
+- **Local database**. Products, categories, rules, admin login and sample orders live in `data/demo.sqlite`. Before moving computers or replacing the folder, stop the server and back up the entire `data` folder privately. Git excludes it. A fresh clone starts separately.
+- **Browser**. Cart and saved items use local storage. Sample library access depends on a seven-day browser cookie. Clearing browser data can lose access to that library even if orders remain in SQLite.
+- **Privacy**. Anyone who can write the database can reset the login. Cloud-synced folders may still sync ignored files. Keep the demo on loopback and avoid real customer data, private media, credentials and working delivery links. See [security limits](SECURITY.md).
+
+## Developer setup
+
+Only needed for editing animation sources, rebuilding bundles or running the full test suite. Use Node 24 and npm from the project root. The first command downloads the locked packages and recreates `node_modules`. Run it on a new development checkout or when the lockfile changes.
+
+```powershell
+npm.cmd ci --ignore-scripts
+npm.cmd test
+```
+
+See [animation and build files](#animation-and-build-files) and [verification](#verification) for individual commands. The deployment target is [AWS Amplify Gen3 Basic](#amplify-gen3-basic) for frontend and backend. Hosted auth uses `/admin.html` separately. Configure and test hosted rewrites for `/admin` and `/admin/` before launch. Local passwords never grant cloud access.
 
 ## Storefront design and editing
 
@@ -77,7 +204,7 @@ The storefront uses [GSAP](https://github.com/greensock/GSAP) for a short headin
 The hero loads [Vanta BIRDS](https://github.com/tengbao/vanta) and Three.js locally on demand. The bottom corner button pauses or resumes birds for this tab. The hero keeps its original artwork when the effect is unavailable. Vanta skips rendering outside the viewport and reuses its canvas on return. Pausing, hiding the tab or leaving the page releases the renderer. Test on real mobile hardware before launch.
 
 - Edit `effects/motion.js` or `effects/birds.js`, run `npm run build:motion` and refresh the browser. This regenerates public/motion.js and public/birds.js with esbuild. Both builds copy those files. Keep the generated files with the source.
-- On a clean checkout, install the locked dependencies with `npm ci` before rebuilding or running the full tests. This workspace already has them.
+- Follow [developer setup](#developer-setup) before rebuilding or running the full tests.
 - `npm run build:demo` prepares the static shop only. It still needs the local API. Use the startup command above to review the full store.
 - `npm test` runs the local suite. `npm run test:stage` builds with fictional settings, checks the staging pages and stops. See [verification](#verification) for the browser checks and [Gen3 setup](#amplify-gen3-basic) before using the separate cloud scripts.
 
@@ -100,12 +227,12 @@ GET /api/catalog excludes paused products, coupon definitions, lesson bodies and
 
 ## Verification
 
-Use the project-local runtime on this Windows machine for Gen3 parity. Run these commands from the project root with the locked dependencies installed. The stage check overwrites dist-gen3 with a loopback-only dummy build. Never deploy that artifact.
+Use Node 24 for Gen3 parity. Run these commands from the project root after [developer setup](#developer-setup). The stage check overwrites dist-gen3 with a loopback-only dummy build. Never deploy that artifact.
 
 ```powershell
-.\.local-tools\node24\node.exe gen3/preflight.mjs
-.\.local-tools\node24\node.exe --test
-.\.local-tools\node24\node.exe qa/stage-check.mjs
+node gen3/preflight.mjs
+node --test
+node qa/stage-check.mjs
 ```
 
 For the default runtime and the legacy demo build
