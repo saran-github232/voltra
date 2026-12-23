@@ -139,11 +139,24 @@ function listing(page,id){
    (!preset||p.status==='active')&&(!limit||(limit==='free'?p.price===0:p.price>0&&p.price<=Number(limit)))
   })
   if(sort)list.sort((a,b)=>sort==='az'?a.name.localeCompare(b.name):(a.price-b.price)*(sort==='low'?1:-1))
-  main.innerHTML=`<div class="row heading"><h1>${h(title)}</h1><div class="controls">
+  const pageSize=24
+  const pages=Math.ceil(list.length/pageSize)
+  const heading=`<div class="row heading"><h1>${h(title)}</h1><div class="controls">
   <button id="filters" class="outline">☷ Filters${active.length?' ('+active.length+')':''}</button>
   <select id="sort" aria-label="Sort by"><option value="">Featured</option><option value="low">Price ↑</option><option value="high">Price ↓</option><option value="az">Name A-Z</option></select></div></div>
   <div class="tabs">${tabs.map(([path,label])=>'<a '+(((page==='shop')&&path==='shop'||location.hash==='#'+path)?'class="selected" aria-current="page"':'')+' href="#'+path+'">'+h(label)+'</a>').join('')}</div>
-  ${active.length?'<div class="applied" role="status"><b>'+list.length+(list.length===1?' result':' results')+'</b>'+active.map(label=>'<span>'+h(label)+'</span>').join('')+'<a href="#shop" data-reset>Clear all</a></div>':''}`+grid(list)
+  ${active.length?'<div class="applied" role="status"><b>'+list.length+(list.length===1?' result':' results')+'</b>'+active.map(label=>'<span>'+h(label)+'</span>').join('')+'<a href="#shop" data-reset>Clear all</a></div>':''}`
+  main.innerHTML=heading+(pages>1?'<div id="pagedCatalog"></div>':grid(list))
+  if(pages>1){
+   const draw=index=>{
+    $('pagedCatalog').innerHTML='<p tabindex="-1" id="pageCount">Page '+(index+1)+' of '+pages+' · '+list.length+' products</p>'+grid(list.slice(index*pageSize,(index+1)*pageSize))+
+     '<div class="controls"><button id="prevPage" '+(index===0?'disabled':'')+'>Previous page</button><button id="nextPage" '+(index+1===pages?'disabled':'')+'>Next page</button></div>'
+    const move=next=>{draw(next);$('pageCount').focus()}
+    $('prevPage').onclick=()=>move(index-1)
+    $('nextPage').onclick=()=>move(index+1)
+   }
+   draw(0)
+  }
   const selected=main.querySelector('.tabs .selected')
   if(selected)selected.parentElement.scrollLeft=Math.max(0,selected.offsetLeft-selected.parentElement.offsetLeft-12)
   $('sort').value=sort

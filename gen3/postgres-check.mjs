@@ -81,6 +81,9 @@ try{
  await as('authenticated','editor')
  const before=await rpc('manage')
  assert.equal(before.products.length,21)
+ assert.equal(before.orders[0].id,order.id)
+ assert.equal(before.orders[0].total,71840)
+ assert.equal(before.orders[0].owner_id,undefined)
  const patch={area:'products',id:'p1',revision:1,value:{...before.products[0],drive:'https://drive.google.com/file/d/fixture',lessons:[{title:'Lesson',content:'hidden fixture'}]}}
  const pixel='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='
  patch.value.photos=[pixel]
@@ -91,6 +94,11 @@ try{
  const after=await rpc('edit',patch)
  assert.deepEqual(after.products[0].photoAlts,['Sample screen'])
  assert.equal(after.revision,2)
+ const batch={revision:2,area:'pricing',changes:[{id:'p6',price:321,status:'active'}]}
+ await assert.rejects(rpc('edit',{...batch,changes:[...batch.changes,{id:'missing',price:1,status:'active'}]}))
+ const repriced=await rpc('edit',batch)
+ assert.equal(repriced.revision,3)
+ assert.equal(repriced.products.find(p=>p.id==='p6').price,321)
  await assert.rejects(rpc('edit',patch),/Refresh/)
  await db.exec("reset role; delete from vault.admins where user_id='editor'")
  await as('authenticated','editor')

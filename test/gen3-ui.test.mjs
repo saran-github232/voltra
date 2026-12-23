@@ -78,6 +78,21 @@ test('Gen3 checkout returns from hosted auth with the coupon, then records only 
  assert.doesNotMatch(field('main').innerHTML,/download=|Open in Drive|Simulate purchase/)
 })
 
+test('1,005 Udemy courses page through every result in batches of 24',async()=>{
+ const {field,mount,location,records}=setup()
+ const sample=records.products.find(p=>p.id==='p20')
+ records.products=Array.from({length:1005},(_,i)=>({...sample,id:'course'+i,name:'Course '+i}))
+ location.hash='#category/'+sample.category
+ field('main').querySelector=()=>null
+ field('pageCount').focus=()=>{}
+ await mount('shop')
+ for(let index=0;index<42;index++){
+  const html=field('pagedCatalog').innerHTML
+  assert.equal((html.match(/<article>/g)||[]).length,index===41?21:24)
+  assert.ok(html.includes('Course '+(index*24)+'</h3>'))
+  if(index<41)field('nextPage').click()
+ }
+})
 test('Home drops unavailable offers and keeps the full catalog reachable',async()=>{
  const {field,mount,location,records}=setup()
  location.hash=''

@@ -195,6 +195,8 @@ try{
   caption.value='Orange tile'
   caption.dispatchEvent(new Event('input',{bubbles:true}))
   await click('[data-cover="1"]')
+  const preview=await until(d,'#listingPreview .previewCover')
+  if(preview.alt!=='Orange tile'||!d.querySelector('#listingPreview').textContent.includes(d.querySelector('[name="catalogTitle"]').value))throw Error('Shopper preview did not follow the selected cover and title')
   await click('[data-move="1"]')
   for(const w of [360,768,1440]){
    resize(frames[0],w)
@@ -214,6 +216,29 @@ try{
   await click('[data-toggle="p20"]')
   for(let i=0;i<80&&d.querySelector('[data-toggle="p20"]').textContent!=='Pause';i++)await wait(25)
   if(d.querySelector('[data-toggle="p20"]').textContent!=='Pause')throw Error('Reactivation failed')
+  await click('[data-tab="orders"]')
+  const orderRow=await until(d,'#orderRows details')
+  orderRow.open=true
+  if(!orderRow.textContent.includes('90.00')||!orderRow.textContent.includes('Sample course'))throw Error('Order detail mismatch')
+  for(const width of [320,390,1024]){
+   resize(frames[0],width)
+   measure(d,'Orders',width)
+  }
+  const statusField=d.querySelector('#orderStatus')
+  const orderCategory=d.querySelector('#orderCategory')
+  orderCategory.value=[...orderCategory.options].find(option=>option.textContent==='Udemy').value
+  orderCategory.dispatchEvent(new Event('change'))
+  if(!d.querySelector('#orderRows details'))throw Error('Udemy order filter')
+  statusField.value='pending'
+  statusField.dispatchEvent(new Event('change'))
+  if(!d.querySelector('#orderRows').textContent.includes('No matching orders'))throw Error('Order status filter')
+  await click('[data-tab="products"]')
+  await click('#quickPricing')
+  const priceField=await until(d,'[data-pricing="p20"] [name="price"]')
+  priceField.value='1249'
+  await click('#save')
+  await until(d,'dialog:not([open])')
+  if(!d.querySelector('[data-edit="p20"]').closest('.line').textContent.includes('1,249.00'))throw Error('Batch price save')
   d.querySelector('#localSettings').open=true
   const account=d.querySelector('#accountForm')
   for(const width of [320,390,1024]){

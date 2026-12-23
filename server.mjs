@@ -19,7 +19,14 @@ export function database(path=':memory:'){
 function api(db,admin,path,body,owner){
  const s=JSON.parse(db.prepare('SELECT content FROM settings').get().content)
  if(admin){
-  if(path==='/api/manage')return s
+  if(path==='/api/manage'){
+   const orders=db.prepare('SELECT content FROM orders ORDER BY rowid DESC LIMIT 100').all().map(row=>{
+    const {id,status,createdAt,items,quote}=JSON.parse(row.content)
+    return {id,status,createdAt,items:items.map(({id,name,price})=>({id,name,price})),
+     subtotal:quote.subtotal,savings:quote.savings,total:quote.total}
+   })
+   return {...s,orders}
+  }
   check(path==='/api/edit'&&body)
   check(body.revision===s.revision,'Another edit was saved. Refresh before continuing.')
   edit(s,body)
@@ -51,7 +58,7 @@ function api(db,admin,path,body,owner){
    const {name,price,lessons}=s.products.find(p=>p.id===id)
    return {id,name,price,lessons}
   })
-  const order={id:randomUUID(),owner,fingerprint,items,quote:q,status:'pending',revision:s.revision}
+  const order={id:randomUUID(),createdAt:new Date().toISOString(),owner,fingerprint,items,quote:q,status:'pending',revision:s.revision}
   db.prepare('INSERT INTO orders VALUES (?,?,?,?)').run(order.id,owner,body.key,JSON.stringify(order))
   return {id:order.id,quote:q}
  }

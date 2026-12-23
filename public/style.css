@@ -1,4 +1,7 @@
 *{box-sizing:border-box}
+.previewCover{display:block;width:100%;aspect-ratio:16/10;object-fit:contain;background:#e8f3ee;border-radius:12px;margin-bottom:12px}
+#listingPreview{padding:16px;margin:12px 0;border:1px solid #cadbd4;border-radius:14px}
+.previewText{white-space:pre-line}
 :root{--ink:#102f2e;--muted:#506564;--accent:#006858;--line:#d9e4e0;--wash:#e2f5ed}
 body{margin:0;color:var(--ink);font:15px/1.5 "Segoe UI",Arial,sans-serif;overflow-wrap:anywhere}
 button,input,select,textarea{font:inherit;color:inherit;min-width:0}

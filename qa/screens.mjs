@@ -35,7 +35,11 @@ export async function startScreens({once=false,ports=[4324,4325],timeoutMs=12000
    const admin=index===1
    const db=database()
    databases.push(db)
-   if(admin)setAdmin(db,"fixture","fictional-review-only")
+   if(admin){
+    setAdmin(db,"fixture","fictional-review-only")
+    const order={id:'fixture-order',status:'demo',items:[{id:'p20',name:'Sample course',price:100}],quote:{subtotal:10000,savings:1000,total:9000}}
+    db.prepare('INSERT INTO orders VALUES(?,?,?,?)').run(order.id,'fixture-buyer','fixture-request',JSON.stringify(order))
+   }
    const app=server(db,admin)
    const listener=createServer((req,res)=>{
     const address=host+':'+req.socket.localPort

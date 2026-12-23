@@ -35,7 +35,18 @@ function photo(src){
   check(bytes.length>16&&bytes.readUInt16BE()===0xffd8&&bytes.readUInt16BE(bytes.length-2)===0xffd9,'Invalid JPEG')
  }
 }
-export function edit(s,{area,id,remove,value:v}){
+export function edit(s,{area,id,remove,value:v,changes}){
+ if(area==='pricing'){
+  check(Array.isArray(changes)&&changes.length>0&&changes.length<=30,'Choose 1 to 30 products')
+  const validated=changes.map(change=>{
+   const product=s.products.find(p=>p.id===change?.id)
+   check(product&&Number.isInteger(change.price)&&change.price>=0&&change.price<=1000000&&['active','paused','soon'].includes(change.status),'Invalid product, price or status')
+   return {product,price:change.price,status:change.status}
+  })
+  for(const {product,price,status} of validated)Object.assign(product,{price,status})
+  s.revision++
+  return
+ }
  check(remove===undefined||typeof remove==='boolean')
  check(id===undefined||typeof id==='string'&&id.length>0)
  check(['products','rules','categories'].includes(area))
